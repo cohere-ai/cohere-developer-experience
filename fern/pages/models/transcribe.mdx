@@ -1,71 +1,200 @@
 ---
-title: Cohere Transcribe
+title: Cohere Transcribe Speech Recognition Models
 slug: "docs/transcribe"
 hidden: false
-description: "This page describes how the Cohere Transcribe model works and how to use it."
+description: "How Cohere Transcribe speech recognition models work, including Cohere Transcribe 2, Transcribe 2 Nano, and Cohere Transcribe Arabic, and how to use them."
 image: ../../assets/images/edb3e49-cohere_meta_image.jpg
-keywords: 'generative AI, Cohere, large language models, speech recognition'
+keywords: 'generative AI, Cohere, speech recognition, ASR, speech-to-text, word-level timestamps, Transcribe 2'
 createdAt: 'Thu Mar 26 2026'
-updatedAt: ''
+updatedAt: 'Mon Dec 07 2026'
 layout: overview
 ---
 
-## About the Cohere Transcribe model
+Cohere Transcribe models are dedicated audio-in, text-out, automatic speech recognition (ASR) models. They are
+released as open weights under the Apache 2.0 license and power the
+[Audio Transcriptions](../reference/create-audio-transcription) endpoint.
 
-Cohere Transcribe is an open source research release of a 2B parameters dedicated audio-in, text-out, 
-automatic speech recognition (ASR) model. The model supports a total of 14 languages.
+| Model                              | Description                                                                                                    | Parameters | Timestamps | Automatic language detection | Endpoints                                                        |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------- | ---------- | ---------- | ---------------------------- | ---------------------------------------------------------------- |
+| `cohere-transcribe-2.0`                   | Our most accurate speech recognition model, for high-accuracy transcription across 14 languages.              | 2B         | Word-level | Yes                          | [Audio Transcriptions](../reference/create-audio-transcription) |
+| `cohere-transcribe-2.0-nano`              | A smaller, faster version of Cohere Transcribe 2 for edge devices and high-volume, cost-sensitive workloads.          | 450M       | Word-level | Yes                          | [Audio Transcriptions](../reference/create-audio-transcription) |
+| `cohere-transcribe-03-2026`        | Our first-generation transcription model.                                                                      | 2B         | No         | No                           | [Audio Transcriptions](../reference/create-audio-transcription) |
+| `cohere-transcribe-arabic-07-2026` | A fine-tune of Cohere Transcribe optimized for Arabic. See [Cohere Transcribe Arabic](#cohere-transcribe-arabic). | 2B         | No         | No                           | [Audio Transcriptions](../reference/create-audio-transcription) |
 
+## Cohere Transcribe 2
 
-## Model details
+Transcribe 2 is our latest speech recognition model family, available in two sizes. Both models share the same
+endpoint, request format, and features.
+
+- **`cohere-transcribe-2.0`**: Highest transcription accuracy. Best for meeting, call, and media transcription, and for
+  difficult audio such as noisy or far-field recordings, accented speech, and conversations that switch languages.
+- **`cohere-transcribe-2.0-nano`**: At a quarter of the size, best for laptops, phones, and edge devices, and for
+  high-throughput workloads where compute or memory is limited.
+
+### Model details
+
+|                             | Transcribe 2                        | Transcribe 2 Nano                   |
+| --------------------------- | ----------------------------------- | ----------------------------------- |
+| **Model name**              | `cohere-transcribe-2.0`                    | `cohere-transcribe-2.0-nano`               |
+| **Parameters**              | 2B                                  | 450M                                |
+| **Input**                   | Audio waveform                      | Audio waveform                      |
+| **Output**                  | Text, with optional word-level timestamps | Text, with optional word-level timestamps |
+| **Languages covered**       | English, French, German, Italian, Spanish, Portuguese, Greek, Dutch, Polish, Chinese (Mandarin), Japanese, Korean, Vietnamese, Arabic | Same 14 languages |
+| **Supported file types**    | FLAC, MP3, MPEG, MPGA, OGG, WAV     | FLAC, MP3, MPEG, MPGA, OGG, WAV     |
+| **Maximum file size**       | 25MB | 25MB |
+| **License**                 | [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) | [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
+| **Hugging Face**            | [CohereLabs/cohere-transcribe-2.0](https://huggingface.co/CohereLabs/cohere-transcribe-2.0) | [CohereLabs/cohere-transcribe-2.0-nano](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano) |
+
+### New capabilities
+
+- **Word-level timestamps**: Set `response_format` to `verbose_json` and `timestamp_granularities[]` to `word` to get
+  the start and end time of each word. Timestamps come from the model itself, with no separate alignment model.
+- **Automatic language detection**: Set `language` to `auto` and the model identifies the spoken language from the audio.
+  In our evaluations, automatic detection changed word error rate (WER) by no more than 0.15 percentage points on any multilingual
+  benchmark. You can still pass an [ISO-639-1](https://en.wikipedia.org/wiki/List_of_ISO_639_language_codes) code
+  when you know the language.
+- **Verbatim or clean transcripts**: Set `transcript_mode` to `verbatim` (the default) for an as-spoken transcript, or
+  to `clean` for a transcript without disfluencies such as filler words and repetitions.
+- **No hallucinated text on silence**: The models don't generate text for silent sections of audio.
+
+For examples of each, see the [Audio Transcription quickstart](audio-transcription-quickstart).
+
+### Strengths
+
+Transcribe 2 is the most accurate open-weight speech recognition model we evaluated. Its accuracy holds up on real-world
+audio, including far-field and noisy recordings, long-form audio, accented English, and code-switching between
+languages. For Arabic, Transcribe 2 and Transcribe 2 Nano both outperform
+[Cohere Transcribe Arabic](#cohere-transcribe-arabic), so you no longer need a dedicated model for Arabic audio.
+
+Transcribe 2 Nano is the most accurate open-weight model under one billion parameters that we evaluated on five of six
+benchmarks, and adds Arabic, Chinese, Japanese, Korean, and Vietnamese support that many small models lack.
+
+| Benchmark (WER %, lower is better)                       | Transcribe 2 | Transcribe 2 Nano | Cohere Transcribe (`cohere-transcribe-03-2026`) |
+| -------------------------------------------------------- | ------------ | ----------------- | --------------------------- |
+| Hugging Face Open ASR Leaderboard, English (7 datasets)  | 4.39         | 5.22              | 6.26                        |
+| FLEURS (14-language average)                             | 2.99         | 4.51              | 5.31                        |
+| Open Universal Arabic ASR Leaderboard (6 datasets)       | 20.00        | 22.32             | -                           |
+| Long-form English (6 datasets)                           | 7.77         | 8.20              | 15.32                       |
+
+Figures are correct as of December 1, 2026. For full results and methodology, see the
+[launch blog post](https://cohere.com/blog/transcribe-2) and the [technical report](https://cohere.com/research/papers/cohere-transcribe-2-0-robust-speech-recognition-with-timestamps-2026-12-07).
+
+Both models are also fast. On a GPU-optimized inference engine, Transcribe 2 runs at more than 8,700× real time and
+Transcribe 2 Nano at more than 20,000× real time.
+
+### Limitations
+
+- **Speaker diarization**: The models don't identify individual speakers in multispeaker audio.
+- **Custom vocabulary**: The models don't support keyword prompting or custom vocabulary lists.
+- **Speech translation**: The models transcribe audio in its spoken language and don't translate it.
+- **Long audio**: Each request accepts files of 25MB or less. For longer recordings, use a compressed format such as
+  FLAC (lossless) or MP3, or split the audio into chunks and transcribe each chunk separately.
+
+### Model architecture
+
+Transcribe 2 and Transcribe 2 Nano are conformer-based encoder-decoder models. Input audio waveforms are converted into
+a log-Mel spectrogram and processed by a FastConformer encoder variant that uses rotary position embeddings (RoPE),
+RMSNorm, and SwiGLU. The encoder's representations are passed to a Transformer decoder with grouped-query attention
+(GQA), which reduces the key-value cache for larger batches. The models are trained from scratch with supervised
+cross-entropy on output tokens, and with Bayes Risk CTC for timestamp prediction.
+
+## Cohere Transcribe
+
+Cohere Transcribe (`cohere-transcribe-03-2026`) is our first-generation, 2B-parameter speech recognition model. It
+supports the same 14 languages as Transcribe 2. For new projects, we recommend Transcribe 2.
+
+### Model details
 
 - **Input**: Audio waveform
 - **Output**: Text
 - **Model name**: `cohere-transcribe-03-2026`
-- **Languages covered**: English, German, French, Italian, Spanish, Portuguese, Greek, Dutch, Polish, 
+- **Languages covered**: English, German, French, Italian, Spanish, Portuguese, Greek, Dutch, Polish,
   Vietnamese, Chinese, Arabic, Japanese, Korean.
 - **Maximum file size**: 25MB
 - **License**: [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0)
 
+### Limitations
+
+- **Single language**: The model performs best when the audio stays in a single, pre-specified language from the
+  14 it supports. It doesn't detect the language automatically.
+- **Timestamps and speaker diarization**: The model doesn't support either of these.
+- **Clean transcripts**: The model doesn't support `transcript_mode=clean`.
+
+### Model architecture
+
+Cohere Transcribe is built on a speech-optimized Transformer variant: a Conformer.
+Input audio waveforms are converted into a Mel spectrogram and then processed by a Conformer encoder
+that holds the majority of the model's parameters.
+The encoder's representations are then passed to a lightweight Transformer decoder that generates text tokens.
+Cohere Transcribe is trained using standard supervised cross-entropy.
+
+## Cohere Transcribe Arabic
+
+Cohere Transcribe Arabic (`cohere-transcribe-arabic-07-2026`) is a fine-tune of Cohere Transcribe
+(`cohere-transcribe-03-2026`) that is optimized for Arabic audio. Like its parent model, it is a 2B-parameter
+speech recognition model released as open weights. It is designed to capture the diversity of dialects, accents,
+and acoustic conditions among Arabic speakers.
+
+<Note>
+Transcribe 2 and Transcribe 2 Nano both outperform Cohere Transcribe Arabic on the Open Universal Arabic ASR
+Leaderboard, and add word-level timestamps and automatic language detection. For new projects that transcribe
+Arabic audio, we recommend [Transcribe 2](#cohere-transcribe-2).
+</Note>
+
+### Model details
+
+- **Input**: Audio waveform
+- **Output**: Text
+- **Model name**: `cohere-transcribe-arabic-07-2026`
+- **Languages covered**: Arabic, English
+- **Multidialectal support**: Yes
+- **Code-switching support**: Yes (Arabic and English)
+- **Maximum file size**: 25MB
+- **License**: [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0)
+- **Hugging Face**: [CohereLabs/cohere-transcribe-arabic-07-2026](https://huggingface.co/CohereLabs/cohere-transcribe-arabic-07-2026)
+
+### Strengths
+
+Cohere Transcribe Arabic is robust to diverse or variable Arabic audio, including bilingual Arabic-English
+dialogues, regional dialects and phrasing, and enterprise-specific vocabulary. Like its parent model, it is
+optimized for high-throughput production inference and performs well on far-field audio, where the speaker is not
+close to the microphone.
+
+### Limitations
+
+- **Timestamps**: The model doesn't output timestamps alongside transcripts.
+- **Clean transcripts**: The model doesn't support `transcript_mode=clean`.
+- **Automatic language detection**: The model doesn't detect the language automatically. Set `language` to `ar` for
+  audio that is mainly in Arabic.
+- **Speaker diarization**: The model doesn't identify individual speakers in multispeaker audio.
+
+### Model architecture
+
+Cohere Transcribe Arabic uses the same Conformer encoder-decoder architecture as Cohere Transcribe
+(`cohere-transcribe-03-2026`), described above, fine-tuned on Arabic speech data.
 
 ## Availability
 
-You can access Cohere Transcribe via our [API](https://dashboard.cohere.com) for free, low-setup 
+You can access Cohere Transcribe models via our [API](https://dashboard.cohere.com) for free, low-setup
 experimentation subject to [rate limits](rate-limits).
 
-For production deployment without rate limits, provision a dedicated [Model Vault](model-vault). 
-This enables low-latency, private cloud inference without having to manage infrastructure. 
-Pricing is calculated per hour-instance, with discounted plans for longer-term commitments. 
+Pay-as-you-go access to Transcribe 2 and Transcribe 2 Nano on OpenRouter is coming soon.
+
+For production deployment without rate limits, provision a dedicated [Model Vault](model-vault).
+This enables low-latency, private cloud inference without having to manage infrastructure.
+Transcribe 2 and Transcribe 2 Nano run in [Standard Vaults](/docs/model-vault/standard/supported-models), each on one
+NVIDIA H100 80GB GPU per replica. They aren't yet available in
+[Encrypted Vaults](/docs/model-vault/encrypted/supported-models), which support Cohere Transcribe and Cohere
+Transcribe Arabic. Model Vault is priced per GPU, per hour; see the [pricing page](https://cohere.com/pricing).
 [Contact our team](https://cohere.com/contact-sales) to discuss your requirements.
 
-
-## Strengths
-
-Cohere Transcribe demonstrates best-in-class transcription accuracy on 14 languages. 
-As a dedicated speech recognition model, it is also efficient, benefitting from a real-time factor up to 
-three times faster than that of other, dedicated ASR models in the same size range.
-The model was trained from scratch, and from the outset, we deliberately focused on minimizing word error rate 
-(WER) while keeping production readiness top-of-mind. 
-
-
-## Limitations
-
-- **Single language**: The model performs best when remaining in-distribution of a single, pre-specified 
-language amongst the 14 in the range it supports. It does not feature explicit, automatic language detection.
-
-- **Timestamps/speaker diarization**: The model does not feature either of these.
-
-
-## Model architecture
-
-Cohere Transcribe is built on a speech-optimized Transformer variant: a Conformer. 
-Input audio waveforms are converted into a Mel spectrogram and then processed by a Conformer encoder 
-that holds the majority of the model’s parameters. 
-The encoder’s representations are then passed to a lightweight Transformer decoder that generates text tokens. 
-Cohere Transcribe is trained using standard supervised cross-entropy.
-
+To run the models on your own infrastructure, download the open weights from
+[Hugging Face](https://huggingface.co/CohereLabs), or try Transcribe 2 in the
+[Hugging Face Space](https://huggingface.co/spaces/CohereLabs/cohere-transcribe-2.0).
 
 ## Further Resources
 
-- [Audio Transcriptions quickstart](audio-transcription-quickstart)
+- [Audio Transcription quickstart](audio-transcription-quickstart)
 - [Audio Transcriptions API reference documentation](../reference/create-audio-transcription)
+- [Transcribe 2 launch announcement](/changelog/transcribe-2)
 - [Jupyter notebook](https://github.com/cohere-ai/cohere-developer-experience/blob/main/notebooks/guides/audio/audio_transcription.ipynb)

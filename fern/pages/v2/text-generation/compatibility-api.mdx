@@ -794,8 +794,9 @@ Example response (via the Python SDK):
 
 ## Audio transcriptions
 
-You can pass an audio file to the Audio Transcriptions API to to create a transcription of the audio for files
-up to 25MB in size.
+You can pass an audio file to the Audio Transcriptions API to create a transcription of the audio for files
+up to 25MB in size. The following examples use [Cohere Transcribe 2](/docs/transcribe) with automatic language
+detection.
 
 <Tabs>
 <Tab title="Python">
@@ -809,8 +810,8 @@ client = OpenAI(
 )
 
 response = client.audio.transcriptions.create(
-    model="cohere-transcribe-03-2026",
-    language="en",
+    model="cohere-transcribe-2.0",
+    language="auto",
     file=open("./sample.wav", "rb"),
 )
 
@@ -825,8 +826,8 @@ print(response)
 curl --request POST \
   --url https://api.cohere.com/compatibility/v1/audio/transcriptions \
   --header "Authorization: Bearer $CO_API_KEY" \
-  --form model=cohere-transcribe-03-2026 \
-  --form language=en \
+  --form model=cohere-transcribe-2.0 \
+  --form language=auto \
   --form file=@./sample.wav
 
 ```
@@ -870,15 +871,16 @@ Passing **`medium`** or **`low`** is **not supported** at this time.
 ### Audio transcriptions
 
 - `model` (required)
-- `language` (required)
+- `language` (required; set to `auto` for automatic language detection with Transcribe 2 models)
 - `file` (required, must be the last parameter in the HTTP form-data request)
-- `response_format` (only "json" is supported)
+- `response_format` (`json` or `verbose_json`)
+- `timestamp_granularities` (only `word` is supported, and `response_format` must be `verbose_json`; Transcribe 2 models only)
 - `temperature`
 
 <Warning title="Note">  
 Please take note the following:
 - `language` is required in the Cohere Audio Transcriptions API but optional in the OpenAI Audio
-Transcriptions API.
+Transcriptions API. To have Transcribe 2 models detect the language, pass `auto`.
 - `file` must be the last parameter in the cURL call.
 - The Cohere Audio Transcriptions API supports FLAC, MP3, MPEG, MPGA, OGG, and WAV files but does not support
 the following file types that the OpenAI Audio Transcriptions API does support: MP4, M4A, and WEBM.
@@ -910,7 +912,6 @@ The following parameters are not supported in the Compatibility API:
 
 - `stream`
 - `prompt`
-- `timestamp_granularities`
 - `chunking_strategy`
 - `include`
 - `known_speaker_names`

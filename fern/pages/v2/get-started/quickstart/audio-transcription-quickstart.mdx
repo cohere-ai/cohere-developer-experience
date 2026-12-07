@@ -2,9 +2,9 @@
 title: Audio Transcription - quickstart
 slug: v2/docs/audio-transcription-quickstart
 
-description: "A quickstart guide for transcribing audio with the Cohere Transcribe model."
+description: "A quickstart guide for transcribing audio with Cohere Transcribe 2, including automatic language detection and word-level timestamps."
 image: "../../../../assets/images/f1cc130-cohere_meta_image.jpg"  
-keywords: "Cohere, ASR models, speech recognition"
+keywords: "Cohere, ASR models, speech recognition, Transcribe 2, word-level timestamps"
 ---
 
 ## About the Audio Transcriptions API
@@ -14,9 +14,12 @@ It features:
 
 - Performant audio transcription with low word error rate (WER)
 - A simple multipart upload flow
-- Multilingual support
+- Support for 14 languages, with automatic language detection
+- Word-level timestamps
 
-<Steps>
+This quickstart uses [Cohere Transcribe 2](transcribe) (`cohere-transcribe-2.0`). For faster transcription with a smaller model, use
+`cohere-transcribe-2.0-nano` instead. Both models accept the same parameters.
+
 ## Prerequisites
 
 - [Free trial key](https://dashboard.cohere.com/api-keys) saved under a `TRIAL_KEY` environment variable
@@ -32,9 +35,16 @@ For this quickstart, we'll use the following WAV example.
 
 If you don't have an audio file already, download the example to follow along.
 
+<Tip>
+For long recordings, use FLAC for lossless compression or MP3 for smaller files. If a file is still larger than 25MB,
+split it into chunks and transcribe each chunk separately.
+</Tip>
+
 ## Passing the audio file
 
-Use the following code to pass the audio file to the Audio Transcription endpoint. 
+Use the following code to pass the audio file to the Audio Transcriptions endpoint. Setting `language` to `auto` lets
+the model detect the spoken language. If you know the language of the audio, you can pass its
+[ISO-639-1](https://en.wikipedia.org/wiki/List_of_ISO_639_language_codes) code instead, such as `en` or `ar`.
 
 <Tabs>
 <Tab title="curl">
@@ -42,19 +52,9 @@ Use the following code to pass the audio file to the Audio Transcription endpoin
 ```curl
 curl -X POST "https://api.cohere.com/v2/audio/transcriptions" \
   -H "Authorization: Bearer $TRIAL_KEY" \
-  -F "model=cohere-transcribe-03-2026" \
-  -F "language=en" \
-  -F "file=@./transcribe-model-sample-derrida-mashup.wav" \
-```
-
-For Cohere Transcribe Arabic, use the following snippet. Note: the sample audio in this quickstart is in English, so ```language``` is set to ```en```. For audio files in which the predominant language is Arabic, make sure to set ```language``` to ```ar```.
-
-```curl
-curl -X POST "https://api.cohere.com/v2/audio/transcriptions" \
-  -H "Authorization: Bearer $TRIAL_KEY" \
-  -F "model=cohere-transcribe-arabic-07-2026" \
-  -F "language=en" \
-  -F "file=@./transcribe-model-sample-derrida-mashup.wav" \
+  -F "model=cohere-transcribe-2.0" \
+  -F "language=auto" \
+  -F "file=@./transcribe-model-sample-derrida-mashup.wav"
 ```
 
 </Tab>
@@ -63,7 +63,7 @@ curl -X POST "https://api.cohere.com/v2/audio/transcriptions" \
 Install the latest Cohere SDK.
 
 ```bash
-pip -U install cohere
+pip install -U cohere
 ```
 
 Import the `ClientV2` class, instantiate it, and then use its `create` method to pass the audio file.
@@ -77,26 +77,7 @@ client = ClientV2(api_key)
 
 with open("transcribe-model-sample-derrida-mashup.wav", "rb") as f:
     response = client.audio.transcriptions.create(
-        model="cohere-transcribe-03-2026", language="en", file=f
-    )
-
-print(response)
-```
-
-For those using Cohere Transcribe Arabic, this step becomes the following. Note: the sample audio in this quickstart is in English, so ```language``` is set to ```en```. For audio files in which the predominant language is Arabic, make sure to set ```language``` to ```ar```.
-
-```python
-from cohere import ClientV2
-import os
-
-api_key = os.environ["TRIAL_KEY"]
-client = ClientV2(api_key)
-
-with open("transcribe-model-sample-derrida-mashup.wav", "rb") as f:
-    response = client.audio.transcriptions.create(
-        model="cohere-transcribe-arabic-07-2026",
-        language="en",
-        file=f,
+        model="cohere-transcribe-2.0", language="auto", file=f
     )
 
 print(response)
@@ -104,6 +85,10 @@ print(response)
 
 </Tab>
 </Tabs>
+
+<Note>
+The `language` field is required. To use automatic language detection, pass `auto` rather than leaving it out.
+</Note>
 
 ## Receiving the response
 
@@ -112,21 +97,93 @@ It should return a response similar to the following.
 <Tabs>
 <Tab title="curl">
 ```bash
-{"text":"I speak only one language, and it's not my own, but the poet is a man of metaphor."} 
+{"text":"I speak only one language, and it's not my own, but the poet is the man of metaphor."} 
 ```
 </Tab>
 <Tab title="Python">
 ```bash
-text="I speak only one language, and it's not my own, but the poet is a man of metaphor."
+text="I speak only one language, and it's not my own, but the poet is the man of metaphor."
 ```
 </Tab>
 </Tabs>
-</Steps>
 
+## Getting word-level timestamps
+
+To get the start and end time of each word, set `response_format` to `verbose_json` and `timestamp_granularities[]`
+to `word`.
+
+```curl
+curl -X POST "https://api.cohere.com/v2/audio/transcriptions" \
+  -H "Authorization: Bearer $TRIAL_KEY" \
+  -F "model=cohere-transcribe-2.0" \
+  -F "language=auto" \
+  -F "response_format=verbose_json" \
+  -F "timestamp_granularities[]=word" \
+  -F "file=@./transcribe-model-sample-derrida-mashup.wav"
+```
+
+The response includes the audio `duration` in seconds, the `language` value from your request, and a `words` array
+with the start and end time of each word in seconds.
+
+```json
+{
+  "duration": 6.825,
+  "language": "auto",
+  "text": "I speak only one language, and it's not my own, but the poet is the man of metaphor.",
+  "segments": [],
+  "words": [
+    { "word": "I", "start": 0.32, "end": 0.4 },
+    { "word": "speak", "start": 0.4, "end": 0.72 },
+    { "word": "only", "start": 0.72, "end": 1.04 },
+    { "word": "one", "start": 1.04, "end": 1.2 },
+    { "word": "language,", "start": 1.2, "end": 1.84 },
+    { "word": "and", "start": 1.84, "end": 2.0 },
+    { "word": "it's", "start": 2.0, "end": 2.16 },
+    { "word": "not", "start": 2.16, "end": 2.4 },
+    { "word": "my", "start": 2.4, "end": 2.56 },
+    { "word": "own,", "start": 2.56, "end": 2.96 },
+    { "word": "but", "start": 3.2, "end": 3.44 },
+    { "word": "the", "start": 3.44, "end": 3.52 },
+    { "word": "poet", "start": 3.52, "end": 3.92 },
+    { "word": "is", "start": 3.92, "end": 4.08 },
+    { "word": "the", "start": 4.08, "end": 4.16 },
+    { "word": "man", "start": 4.16, "end": 4.4 },
+    { "word": "of", "start": 4.4, "end": 4.64 },
+    { "word": "metaphor.", "start": 4.64, "end": 5.12 }
+  ]
+}
+```
+
+## Choosing a transcript mode
+
+By default, Transcribe 2 returns a verbatim transcript that keeps disfluencies such as filler words and repetitions.
+To remove them, set `transcript_mode` to `clean`. Clean transcripts suit dictation, notes, and captions, and verbatim
+transcripts suit legal, research, and compliance work where every word matters.
+
+For example, a speaker who says "So, um, I I think we should, uh, ship it on Monday" gets a verbatim transcript that keeps
+"um", "uh", and the repeated "I", and a clean transcript that reads "So, I think we should ship it on Monday."
+
+```curl
+curl -X POST "https://api.cohere.com/v2/audio/transcriptions" \
+  -H "Authorization: Bearer $TRIAL_KEY" \
+  -F "model=cohere-transcribe-2.0" \
+  -F "language=auto" \
+  -F "transcript_mode=clean" \
+  -F "file=@./transcribe-model-sample-derrida-mashup.wav"
+```
+
+## Using an earlier model
+
+To keep using an earlier model, set `model` to `cohere-transcribe-03-2026` or, for Arabic,
+`cohere-transcribe-arabic-07-2026`. These models don't support automatic language detection or word-level
+timestamps, so set `language` to the language of the audio, such as `en`. For Arabic audio, Transcribe 2 outperforms
+Cohere Transcribe Arabic.
+
+The earlier models don't support clean transcripts. Requests to them that set `transcript_mode` to `clean` return an
+error, so leave it unset or set it to `verbatim`.
 
 ## Further Resources
 
 - [Cohere Transcribe model card](transcribe)
-- [Cohere Transcribe Arabic model card](transcribe-arabic)
 - [Audio Transcriptions API reference documentation](../reference/create-audio-transcription)
 - [Jupyter notebook](https://github.com/cohere-ai/cohere-developer-experience/blob/main/notebooks/guides/audio/audio_transcription.ipynb)
