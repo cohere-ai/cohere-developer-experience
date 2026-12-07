@@ -1,0 +1,80 @@
+---
+title: Announcing Cohere Transcribe 2 and Transcribe 2 Nano
+slug: "changelog/transcribe-2"
+createdAt: "Mon Dec 07 2026 09:00:00 (EST)"
+hidden: false
+description: >-
+  Announcement for Cohere Transcribe 2 and Transcribe 2 Nano, open-weight speech recognition models with word-level timestamps and automatic language detection.
+---
+
+We're pleased to announce the release of [Cohere Transcribe 2 and Transcribe 2 Nano](/docs/transcribe), two
+open-weight automatic speech recognition (ASR) models that set a new standard for transcription accuracy and
+throughput.
+
+- **Transcribe 2** has the lowest word error rate (WER) of any open-weight model we tested across English and
+  multilingual benchmarks, including far-field audio, long-form recordings, accented English, and code-switching.
+- **Transcribe 2 Nano** is a quarter of the size of the original Cohere Transcribe (`cohere-transcribe-03-2026`), with lower English WER, making it a
+  strong fit for laptops, phones, edge devices, and high-volume workloads.
+
+## What's new
+
+- **Better accuracy at the same size**: Transcribe 2 has 30% fewer English errors than Cohere Transcribe (`cohere-transcribe-03-2026`), with
+  gains across all 14 supported languages.
+- **Word-level timestamps**: Both models return the start and end time of each word, with no separate aligner.
+- **Automatic language detection**: Set `language` to `auto` and the model identifies the spoken language from the audio.
+- **Verbatim or clean transcripts**: Use `transcript_mode` to choose between an as-spoken transcript and a clean one
+  that removes disfluencies such as filler words and repetitions.
+- **Higher throughput**: A new, more efficient architecture lets Transcribe 2 run at more than 8,700× real time and
+  Transcribe 2 Nano at more than 20,000× real time.
+
+## Technical details
+
+|                    | Transcribe 2                                                                                     | Transcribe 2 Nano      |
+| ------------------ | ------------------------------------------------------------------------------------------------ | ---------------------- |
+| **Model name**     | `cohere-transcribe-2.0`                                                                                 | `cohere-transcribe-2.0-nano`  |
+| **Parameters**     | 2B                                                                                               | 450M                   |
+| **Input**          | Audio waveform                                                                                   | Audio waveform         |
+| **Output**         | Text, with optional word-level timestamps                                                        | Text, with optional word-level timestamps |
+| **Languages**      | English, French, German, Italian, Spanish, Portuguese, Greek, Dutch, Polish, Chinese (Mandarin), Japanese, Korean, Vietnamese, Arabic | Same 14 languages |
+| **License**        | [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0)                                        | [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
+| **API endpoint**   | [Audio Transcriptions](/reference/create-audio-transcription)                                    | [Audio Transcriptions](/reference/create-audio-transcription) |
+
+## Getting started
+
+Both models are available through the [Audio Transcriptions API](/reference/create-audio-transcription). The following
+request transcribes an audio file, detects its language automatically, and returns word-level timestamps:
+
+```bash cURL
+curl --request POST \
+  --url https://api.cohere.com/v2/audio/transcriptions \
+  --header "Authorization: Bearer $CO_API_KEY" \
+  --form model=cohere-transcribe-2.0 \
+  --form language=auto \
+  --form response_format=verbose_json \
+  --form "timestamp_granularities[]=word" \
+  --form file=@./sample.wav
+```
+
+To upgrade from Cohere Transcribe (`cohere-transcribe-03-2026`), change the `model` parameter to `cohere-transcribe-2.0` or
+`cohere-transcribe-2.0-nano`. Existing requests keep working without other changes. See the
+[Audio Transcription quickstart](/docs/audio-transcription-quickstart) to get started.
+
+If you transcribe Arabic audio, Transcribe 2 and Transcribe 2 Nano both outperform
+[Cohere Transcribe Arabic](/docs/transcribe#cohere-transcribe-arabic) on the Open Universal Arabic ASR Leaderboard, so you no longer need
+a dedicated model for Arabic.
+
+## Availability
+
+- **Cohere API**: Free, rate-limited access for experimentation. See
+  [Different Types of API Keys and Rate Limits](/docs/rate-limits).
+- **OpenRouter**: Pay-as-you-go access with per-minute pricing is coming soon.
+- **Model Vault**: For production workloads without rate limits, deploy either model in a dedicated
+  [Standard Vault](/docs/model-vault/standard/supported-models), on one NVIDIA H100 80GB GPU per replica.
+  [Contact our team](https://cohere.com/contact-sales) to discuss your requirements.
+- **Open weights**: Download the weights from Hugging Face:
+  [Transcribe 2](https://huggingface.co/CohereLabs/cohere-transcribe-2.0) and
+  [Transcribe 2 Nano](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano). Both models run with Hugging Face
+  Transformers and vLLM. To try them without any setup, use the [Hugging Face Space](https://huggingface.co/spaces/CohereLabs/cohere-transcribe-2.0).
+
+For more details, see the [Cohere Transcribe model documentation](/docs/transcribe), the
+[launch blog post](https://cohere.com/blog/transcribe-2), and the [technical report](https://cohere.com/research/papers/cohere-transcribe-2-0-robust-speech-recognition-with-timestamps-2026-12-07).
