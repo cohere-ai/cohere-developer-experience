@@ -25,7 +25,7 @@ func main() {
 		context.TODO(),
 		&audio.CreateTranscriptionsRequest{
 			File:     file,
-			Model:    "cohere-transcribe-03-2026",
+			Model:    "cohere-transcribe-2.0",
 			Language: "en",
 		},
 	)

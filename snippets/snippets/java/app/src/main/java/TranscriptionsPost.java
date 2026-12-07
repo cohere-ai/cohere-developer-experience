@@ -15,7 +15,7 @@ public class TranscriptionsPost {
             .create(
                 new File("./sample.wav"),
                 TranscriptionsCreateRequest.builder()
-                    .model("cohere-transcribe-03-2026")
+                    .model("cohere-transcribe-2.0")
                     .language("en")
                     .build());
 
