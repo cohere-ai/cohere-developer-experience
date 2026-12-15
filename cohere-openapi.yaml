@@ -15128,6 +15128,9 @@ paths:
         required: true
         content:
           multipart/form-data:
+            encoding:
+              timestamp_granularities:
+                explode: true
             schema:
               type: object
               x-fern-audiences:
@@ -15145,7 +15148,9 @@ paths:
                     - public
                   description: The language of the input audio, supplied in
                     [ISO-639-1](https://en.wikipedia.org/wiki/List_of_ISO_639_language_codes)
-                    format.
+                    format. Set to `auto` to let the model detect the language.
+                    `auto` is only supported by `cohere-transcribe-2.0`,
+                    `cohere-transcribe-2.0-nano`, and newer models.
                 temperature:
                   type: number
                   x-fern-audiences:
@@ -15153,6 +15158,47 @@ paths:
                   description: The sampling temperature, between 0 and 1. Higher values like 0.8
                     make the output more random, while lower values like 0.2
                     make it more focused and deterministic.
+                response_format:
+                  type: string
+                  x-fern-audiences:
+                    - public
+                  enum:
+                    - json
+                    - verbose_json
+                  default: json
+                  description: The format of the response. `json` returns only the transcribed
+                    text. `verbose_json` also returns the audio duration, the
+                    language, and, when requested with
+                    `timestamp_granularities`, word-level timestamps.
+                    `verbose_json` is only supported by `cohere-transcribe-2.0`,
+                    `cohere-transcribe-2.0-nano`, and newer models.
+                timestamp_granularities:
+                  type: array
+                  x-fern-audiences:
+                    - public
+                  items:
+                    type: string
+                    enum:
+                      - word
+                  description: The timestamp granularities to populate for this transcription.
+                    `response_format` must be set to `verbose_json` to use
+                    timestamp granularities. Only `word` is supported. Only
+                    supported by `cohere-transcribe-2.0`,
+                    `cohere-transcribe-2.0-nano`, and newer models.
+                transcript_mode:
+                  type: string
+                  x-fern-audiences:
+                    - public
+                  enum:
+                    - verbatim
+                    - clean
+                  default: verbatim
+                  description: Controls whether disfluencies such as filler words and repetitions
+                    are kept. `verbatim` keeps them, `clean` removes them. Only
+                    supported by `cohere-transcribe-2.0`,
+                    `cohere-transcribe-2.0-nano`, and newer models. Earlier
+                    models such as `cohere-transcribe-03-2026` return an error
+                    when `clean` is set.
                 file:
                   type: string
                   x-fern-audiences:
@@ -15202,7 +15248,7 @@ paths:
                 		&audio.CreateTranscriptionsRequest{
                 			File:     file,
                 			Model:    "cohere-transcribe-2.0",
-                			Language: "en",
+                			Language: "auto",
                 		},
                 	)
                 	if err != nil {
@@ -15220,7 +15266,7 @@ paths:
 
                 transcription = co.audio.transcriptions.create(
                     model="cohere-transcribe-2.0",
-                    language="en",
+                    language="auto",
                     file=open("./sample.wav", "rb"),
                 )
 
@@ -15237,7 +15283,7 @@ paths:
                 async def main():
                     transcription = await co.audio.transcriptions.create(
                         model="cohere-transcribe-2.0",
-                        language="en",
+                        language="auto",
                         file=open("./sample.wav", "rb"),
                     )
 
@@ -15266,7 +15312,7 @@ paths:
                                 new File("./sample.wav"),
                                 TranscriptionsCreateRequest.builder()
                                     .model("cohere-transcribe-2.0")
-                                    .language("en")
+                                    .language("auto")
                                     .build());
 
                     System.out.println(response);
@@ -15289,7 +15335,7 @@ paths:
 
                   const response = await cohere.audio.transcriptions.create(file, {
                     model: 'cohere-transcribe-2.0',
-                    language: 'en',
+                    language: 'auto',
                   });
 
                   console.log(response.text);
@@ -15301,7 +15347,7 @@ paths:
                   --url https://api.cohere.com/v2/audio/transcriptions \
                   --header "Authorization: Bearer $CO_API_KEY" \
                   --form model=cohere-transcribe-2.0 \
-                  --form language=en \
+                  --form language=auto \
                   --form file=@./sample.wav
       responses:
         "200":
@@ -15309,17 +15355,85 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                x-fern-audiences:
-                  - public
-                properties:
-                  text:
-                    type: string
+                oneOf:
+                  - type: object
                     x-fern-audiences:
                       - public
-                    description: The transcribed text.
-                required:
-                  - text
+                    description: Returned when `response_format` is `verbose_json`.
+                    properties:
+                      text:
+                        type: string
+                        x-fern-audiences:
+                          - public
+                        description: The transcribed text.
+                      duration:
+                        type: number
+                        x-fern-audiences:
+                          - public
+                        description: The duration of the input audio in seconds.
+                      language:
+                        type: string
+                        x-fern-audiences:
+                          - public
+                        description: The `language` value from the request, for example `auto`.
+                      segments:
+                        type: array
+                        x-fern-audiences:
+                          - public
+                        items:
+                          type: object
+                        description: Always an empty list. Segment-level timestamps are not supported.
+                      words:
+                        type: array
+                        x-fern-audiences:
+                          - public
+                        description: The start and end time of each word. Returned when
+                          `timestamp_granularities` includes `word`.
+                        items:
+                          type: object
+                          x-fern-audiences:
+                            - public
+                          properties:
+                            word:
+                              type: string
+                              x-fern-audiences:
+                                - public
+                              description: The text of the word.
+                            start:
+                              type: number
+                              x-fern-audiences:
+                                - public
+                              description: The start time of the word in seconds.
+                            end:
+                              type: number
+                              x-fern-audiences:
+                                - public
+                              description: The end time of the word in seconds.
+                          required:
+                            - word
+                            - start
+                            - end
+                          x-fern-type-name: AudioTranscriptionWord
+                    required:
+                      - text
+                      - duration
+                      - language
+                      - segments
+                    x-fern-type-name: AudioTranscriptionsCreateVerboseResponse
+                  - type: object
+                    x-fern-audiences:
+                      - public
+                    description: Returned when `response_format` is `json` or unset.
+                    additionalProperties: false
+                    properties:
+                      text:
+                        type: string
+                        x-fern-audiences:
+                          - public
+                        description: The transcribed text.
+                    required:
+                      - text
+                    x-fern-type-name: AudioTranscriptionsCreateJsonResponse
                 x-fern-type-name: AudioTranscriptionsCreateResponse
         "400":
           $ref: "#/components/responses/BadRequest"

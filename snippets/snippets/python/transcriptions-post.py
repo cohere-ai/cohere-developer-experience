@@ -4,7 +4,7 @@ co = cohere.ClientV2()
 
 transcription = co.audio.transcriptions.create(
     model="cohere-transcribe-2.0",
-    language="en",
+    language="auto",
     file=open("./sample.wav", "rb"),
 )
 

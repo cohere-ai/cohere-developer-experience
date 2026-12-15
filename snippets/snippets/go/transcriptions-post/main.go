@@ -26,7 +26,7 @@ func main() {
 		&audio.CreateTranscriptionsRequest{
 			File:     file,
 			Model:    "cohere-transcribe-2.0",
-			Language: "en",
+			Language: "auto",
 		},
 	)
 	if err != nil {

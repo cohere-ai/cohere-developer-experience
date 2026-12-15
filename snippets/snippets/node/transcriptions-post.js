@@ -9,7 +9,7 @@ const cohere = new CohereClientV2({});
 
   const response = await cohere.audio.transcriptions.create(file, {
     model: 'cohere-transcribe-2.0',
-    language: 'en',
+    language: 'auto',
   });
 
   console.log(response.text);

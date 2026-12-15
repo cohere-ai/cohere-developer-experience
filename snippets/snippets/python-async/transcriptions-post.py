@@ -7,7 +7,7 @@ co = cohere.AsyncClientV2()
 async def main():
     transcription = await co.audio.transcriptions.create(
         model="cohere-transcribe-2.0",
-        language="en",
+        language="auto",
         file=open("./sample.wav", "rb"),
     )
 
