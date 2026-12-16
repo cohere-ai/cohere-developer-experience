@@ -36,8 +36,9 @@ In this notebook, we will use a real-world pharmaceutical drug label to test out
 
 ## PDF Parsing [#top]
 
-We will go over five proprietary as well as open source options for processing PDFs. The parsing mechanisms demonstrated in the following sections are
+We will go over six proprietary as well as open source options for processing PDFs. The parsing mechanisms demonstrated in the following sections are
 
+- [Cohere Parse 5.1](#cohere-parse)
 - [Google Document AI](#gcp)
 - [AWS Textract](#aws)
 - [Unstructured.io](#unstructured)
@@ -64,7 +65,7 @@ Before we dive into the technical weeds, we need to set up the notebook's runtim
 ```python PYTHON
 %%capture
 ! sudo apt install tesseract-ocr poppler-utils
-! pip install "cohere<5" fsspec hnswlib google-cloud-documentai google-cloud-storage boto3 langchain-text-splitters llama_parse pytesseract pdf2image pandas
+! pip install -U cohere pillow fsspec hnswlib google-cloud-documentai google-cloud-storage boto3 langchain-text-splitters llama_parse pytesseract pdf2image pandas
 
 ```
 
@@ -143,7 +144,78 @@ def format_docs_for_chat(documents):
 
 For demonstration purposes, we have collected and saved the parsed documents from each solution in this notebook. Skip to the [next section](#document-questions) to run RAG with Command-A on the pre-fetched versions. You can find all parsed resources in detail at the link [here](https://github.com/gchatz22/temp-cohere-resources/tree/main/data).
 
-### Solution 1: Google Cloud Document AI [[Back to Solutions]](#top) [#gcp]
+### Solution 1: Cohere Parse 5.1 [[Back to Solutions]](#top) [#cohere-parse]
+
+[Cohere Parse](/docs/parse) (`parse-v5.1`) is a vision language model that converts document page images into structured Markdown (extracting text in reading order, tables, lists, forms, images, captions, and bounding boxes) across 80 languages.
+
+Documentation: [Parse model documentation](/docs/parse) | [Parse quickstart](/docs/parse-quickstart)
+
+#### Parsing the document
+
+Because the Parse API accepts images (as base64-encoded data URIs or image URLs), we first render each PDF page to an image with `pdf2image`, resize it to 2048px on the long side as WebP following the [Parse best practices](/docs/parse-best-practices), and send each page to `parse-v5.1` using `cohere.ClientV2`.
+
+```python PYTHON
+import base64
+from io import BytesIO
+
+import cohere
+from pdf2image import convert_from_path
+from PIL import Image
+
+co_parse = cohere.ClientV2(api_key="{API_KEY}")
+
+IMG_MAX_SIZE = 2048
+
+
+def page_to_data_uri(image: Image.Image) -> str:
+    """Resize a page image and encode it as a WebP data URI."""
+    img = image.copy()
+    img.thumbnail((IMG_MAX_SIZE, IMG_MAX_SIZE), Image.Resampling.LANCZOS)
+    if img.mode != "RGB":
+        img = img.convert("RGB")
+    buffer = BytesIO()
+    img.save(buffer, format="WEBP", quality=90)
+    b64 = base64.b64encode(buffer.getvalue()).decode("utf-8")
+    return f"data:image/webp;base64,{b64}"
+
+
+input_path = "{}/{}.{}".format(data_dir, source_filename, extension)
+pdf_pages = convert_from_path(input_path)
+
+parsed_pages = []
+for page_img in pdf_pages:
+    data_uri = page_to_data_uri(page_img)
+    response = co_parse.parse(
+        model="parse-v5.1",
+        document={"type": "image_url", "image_url": data_uri},
+        output_format="markdown",
+    )
+    parsed_pages.append("\n".join(p.markdown.content for p in response.pages))
+
+parsed_document = "\n\n".join(parsed_pages)
+print(f"Parsed {len(pdf_pages)} pages of {source_filename} with Cohere Parse 5.1")
+```
+
+```python PYTHON
+"""
+Store the parsed Markdown document locally.
+"""
+
+file_path = "{}/{}-parsed-{}.txt".format(data_dir, "cohere-parse", source_filename)
+store_document(file_path, parsed_document)
+```
+
+#### Visualize the parsed document
+
+```python PYTHON
+filename = "cohere-parse-parsed-{}.txt".format(source_filename)
+with open("{}/{}".format(data_dir, filename), "r") as doc:
+    parsed_document = doc.read()
+
+print(parsed_document[:1000])
+```
+
+### Solution 2: Google Cloud Document AI [[Back to Solutions]](#top) [#gcp]
 
 Document AI helps developers create high-accuracy processors to extract, classify, and split documents.
 
@@ -313,7 +385,7 @@ with open("{}/{}".format(data_dir, filename), "r") as doc:
 print(parsed_document[:1000])
 ```
 
-### Solution 2: AWS Textract [[Back to Solutions]](#top) [#aws]
+### Solution 3: AWS Textract [[Back to Solutions]](#top) [#aws]
 
 [Amazon Textract](https://aws.amazon.com/textract/) is an OCR service offered by AWS. It can detect text, forms, tables, and more in PDFs and images. In this section, we go over how to use Textract's asynchronous API.
 
@@ -750,7 +822,7 @@ with open("{}/{}".format(data_dir, filename), "r") as doc:
 print(parsed_document[:1000])
 ```
 
-### Solution 3: Unstructured.io [[Back to Solutions]](#top) [#unstructured]
+### Solution 4: Unstructured.io [[Back to Solutions]](#top) [#unstructured]
 
 Unstructured.io provides libraries with open-source components for pre-processing text documents such as PDFs, HTML and Word Documents.
 
@@ -813,7 +885,7 @@ with open("{}/{}".format(data_dir, filename), "r") as doc:
 print(parsed_document[:1000])
 ```
 
-### Solution 4: LlamaParse [[Back to Solutions]](#top) [#llama]
+### Solution 5: LlamaParse [[Back to Solutions]](#top) [#llama]
 
 LlamaParse is an API created by LlamaIndex to efficiently parse and represent files for efficient retrieval and context augmentation using LlamaIndex frameworks.
 
@@ -908,7 +980,7 @@ with open("{}/{}".format(data_dir, filename), "r") as doc:
 print(parsed_document[:1000])
 ```
 
-### Solution 5: pdf2image + pytesseract [[Back to Solutions]](#top) [#pdf2image]
+### Solution 6: pdf2image + pytesseract [[Back to Solutions]](#top) [#pdf2image]
 
 The final parsing method we examine does not rely on cloud services, but rather relies on two libraries: `pdf2image`, and `pytesseract`. `pytesseract` lets you perform OCR locally on images, but not PDF files. So, we first convert our PDF into a set of images via `pdf2image`.
 
@@ -997,6 +1069,7 @@ prompt = "What are the most common adverse reactions of Iwilfin?"
 """
 Choose one of the above solutions
 """
+# source = "cohere-parse"  # available after running Solution 1
 source = "gcp"
 # source = "aws"
 # source = "unstructured-io"

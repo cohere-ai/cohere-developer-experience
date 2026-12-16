@@ -4,7 +4,7 @@ const cohere = new CohereClient({});
 
 (async () => {
   const response = await cohere.v2.parse({
-    model: 'parse-v5.0',
+    model: 'parse-v5.1',
     document: {
       type: 'image_url',
       imageUrl: 'https://cohere.com/favicon-32x32.png',

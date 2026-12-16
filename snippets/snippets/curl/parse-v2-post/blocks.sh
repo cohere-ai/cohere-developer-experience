@@ -4,7 +4,7 @@ curl --request POST \
   --header 'content-type: application/json' \
   --header "Authorization: bearer $CO_API_KEY" \
   --data '{
-    "model": "parse-v5.0",
+    "model": "parse-v5.1",
     "document": {
       "type": "image_url",
       "image_url": "https://cohere.com/favicon-32x32.png"
