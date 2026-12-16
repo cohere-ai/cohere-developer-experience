@@ -15,7 +15,7 @@ func main() {
 	resp, err := co.V2.Parse(
 		context.TODO(),
 		&cohere.ParseRequest{
-			Model: "parse-v5.1",
+			Model: "parse-v5.0",
 			Document: &cohere.ParseDocument{
 				ImageUrl: "https://cohere.com/favicon-32x32.png",
 			},

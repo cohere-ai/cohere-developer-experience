@@ -15,7 +15,7 @@ public class Markdown {
             .v2()
             .parse(
                 ParseRequest.builder()
-                    .model("parse-v5.1")
+                    .model("parse-v5.0")
                     .document(
                         ParseDocument.builder()
                             .imageUrl("https://cohere.com/favicon-32x32.png")
