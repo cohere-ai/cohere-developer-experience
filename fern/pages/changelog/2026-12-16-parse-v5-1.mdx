@@ -1,0 +1,74 @@
+---
+title: Announcing Cohere Parse 5.1
+slug: "changelog/parse-v5-1"
+createdAt: "Wed Dec 16 2026 11:00:00 (EST)"
+hidden: false
+description: >-
+  Announcement for Parse 5.1, an upgrade to Cohere's document parsing model with higher accuracy, 80 languages, and higher throughput.
+---
+
+We're pleased to announce the release of [Parse 5.1](/docs/parse), the latest version of Cohere's document
+parsing model. Parse 5.1 is a drop-in upgrade to Parse 5.0: it reads page images, from contracts and filings
+to scans and smartphone photos, and turns them into clean Markdown for search, RAG, and AI agents.
+
+## What's new
+
+- **Higher accuracy**: Parse 5.1 averages 78.5 across 12 document parsing benchmarks, more than nine points
+  higher than Parse 5.0, and is the highest-scoring dedicated document parser we evaluated.
+- **80 supported languages**: Coverage expands from 9 to 80 languages across Latin, CJK, Cyrillic, Indic,
+  Arabic, Hebrew, and other scripts. Newly supported languages include Chinese, Hindi, Russian, Dutch, Polish,
+  Turkish, Indonesian, Vietnamese, Hebrew, Persian, Thai, and Greek.
+- **Better results on challenging documents**: Improved parsing of tables, scans, and photographed pages.
+- **Higher throughput**: Parse 5.1 processes 8.7 pages per second on a single NVIDIA H100 GPU, nearly four
+  times as many as Parse 5.0.
+- **Lower price**: Parse 5.1 costs \$1.00 per 1,000 pages on the Cohere API, down from \$1.50.
+
+## Technical details
+
+|                    | Parse 5.1                                                  |
+| ------------------ | ---------------------------------------------------------- |
+| **Model name**     | `parse-v5.1`                                               |
+| **Parameters**     | 2.3B                                                       |
+| **Context length** | 8192                                                       |
+| **Input**          | Images (Base64-encoded data URI or image URL)              |
+| **Output**         | Markdown, with bounding boxes for visual elements          |
+| **Languages**      | 80 (see [supported languages](/docs/parse#supported-languages)) |
+| **API endpoint**   | [Parse](/v2/reference/parse)                               |
+
+## Upgrading
+
+Parse 5.1 doesn't change API inputs or outputs. To upgrade, change the `model` parameter to `parse-v5.1`:
+
+```bash cURL
+curl --request POST \
+  --url https://api.cohere.com/v2/parse \
+  --header 'accept: application/json' \
+  --header 'content-type: application/json' \
+  --header "Authorization: bearer $CO_API_KEY" \
+  --data '{
+    "model": "parse-v5.1",
+    "document": {
+      "type": "image_url",
+      "image_url": "https://cohere.com/favicon-32x32.png"
+    },
+    "output_format": "markdown"
+  }'
+```
+
+Requests to `parse-v5.0` continue to work with a deprecation notice until Parse 5.0 is deprecated on February
+15, 2027. If you run Parse in a private deployment, move to the Parse 5.1 container, as Parse 5.0 containers
+no longer receive updates. See [Deprecations](/docs/deprecations) for details.
+
+## Availability
+
+- **Cohere API**: \$1.00 per 1,000 pages, subject to [rate limits](/docs/rate-limits). You can also try Parse
+  5.1 for free with a trial API key.
+- **Model Vault**: For production workloads, deploy Parse 5.1 in a dedicated [Model Vault](/docs/model-vault).
+  New Model Vault deployments use Parse 5.1.
+- **Microsoft Foundry**: [Cohere-parse-v5.1](https://ai.azure.com/catalog/models/Cohere-parse-v5.1)
+- **Amazon SageMaker**: [Cohere Parse 5.1](https://aws.amazon.com/marketplace/pp/prodview-p2s2msosy74ag)
+- **Private deployments** in your own VPC or on-premises:
+  [contact our team](https://cohere.com/contact-sales).
+
+For more details, see the [Parse model documentation](/docs/parse) and the
+[launch blog post](https://cohere.com/blog/parse-5-1).
