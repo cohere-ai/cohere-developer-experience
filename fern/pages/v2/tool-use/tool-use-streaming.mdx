@@ -404,7 +404,7 @@ I will use the get_weather tool to find the weather in Madrid and Brasilia.
 
 Once the tool results have been received, we can now stream the response using the `chat_stream` endpoint.
 
-The events are streamed as `chunk` objects. In the example below, we pick `content-delta` to display the text response and `citation-start` to display the citations.
+The events are streamed as `chunk` objects. Use `content-delta` to display text as it arrives and `citation-start` to collect citations. Treat text displayed before `message-end` as a preview. For this request, which does not set a stop sequence, expect `COMPLETE` before treating the answer as final. For example, `MAX_TOKENS` means the model stopped before completing the answer. If the stream ends without a finish reason, the text may also be incomplete.
 
 <CodeBlocks>
 ```python PYTHON
@@ -414,13 +414,23 @@ response = co.chat_stream(
 
 response_text = ""
 citations = []
+finish_reason = None
 for chunk in response:
     if chunk:
         if chunk.type == "content-delta":
             response_text += chunk.delta.message.content.text
             print(chunk.delta.message.content.text, end="")
-        if chunk.type == "citation-start":
+        elif chunk.type == "citation-start":
             citations.append(chunk.delta.message.citations)
+        elif chunk.type == "message-end":
+            finish_reason = chunk.delta.finish_reason
+
+if finish_reason is None:
+    raise RuntimeError("Stream ended without a finish reason.")
+if finish_reason != "COMPLETE":
+    raise RuntimeError(
+        f"Expected a final answer, got {finish_reason}."
+    )
 
 for citation in citations:
     print(citation, "\n")
